@@ -126,7 +126,14 @@ class JobRepository:
         """List all jobs with pagination, optionally filtered by source site."""
         query = self.session.query(JobModel)
         if source:
-            query = query.filter(JobModel.source == source)
+            query = query.filter(
+                self.session.query(JobSourceOccurrenceModel.id)
+                .filter(
+                    JobSourceOccurrenceModel.job_id == JobModel.job_id,
+                    JobSourceOccurrenceModel.source == source,
+                )
+                .exists()
+            )
         db_jobs = (
             query.order_by(JobModel.discovered_at.desc())
             .offset(offset)
