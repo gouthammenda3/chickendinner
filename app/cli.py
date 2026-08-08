@@ -248,7 +248,11 @@ def log_application(job_id: str, resume_label: str, status_str: str, notes: str 
         resume_repo = ResumeRepository(session)
         app_repo = ApplicationRepository(session)
 
-        job = job_repo.get_by_id(UUID(job_id))
+        try:
+            parsed_job_id = UUID(job_id)
+        except ValueError as exc:
+            raise click.BadParameter("must be a valid UUID", param_hint="--job-id") from exc
+        job = job_repo.get_by_id(parsed_job_id)
         if not job:
             click.echo(f"No job found with ID: {job_id}", err=True)
             raise click.Abort()
