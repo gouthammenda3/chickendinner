@@ -161,7 +161,14 @@ class JobRepository:
         """Count total jobs in database, optionally filtered by source site."""
         query = self.session.query(JobModel)
         if source:
-            query = query.filter(JobModel.source == source)
+            query = query.filter(
+                self.session.query(JobSourceOccurrenceModel.id)
+                .filter(
+                    JobSourceOccurrenceModel.job_id == JobModel.job_id,
+                    JobSourceOccurrenceModel.source == source,
+                )
+                .exists()
+            )
         return query.count()
 
     def exists_by_fingerprint(self, fingerprint: str) -> bool:
