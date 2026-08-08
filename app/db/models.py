@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, Float, Index, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, Index, String, Text
 from sqlalchemy.types import TypeDecorator
 
 from app.db.session import Base
@@ -123,3 +123,90 @@ class JobDiscoveryRunModel(Base):
     jobs_new = Column(Float, nullable=True, default=0)
     jobs_duplicate = Column(Float, nullable=True, default=0)
     errors = Column(JSONType, nullable=True)
+
+
+class ResumeModel(Base):
+    """Database model for resume versions."""
+
+    __tablename__ = "resumes"
+
+    # Primary key
+    resume_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+
+    # Identity
+    version_label = Column(String(100), nullable=False, unique=True, index=True)
+
+    # File location
+    file_name = Column(String(255), nullable=False)
+    file_path = Column(String(500), nullable=False)
+
+    # Content
+    extracted_text = Column(Text, nullable=True)
+    content_hash = Column(String(64), nullable=False, index=True, unique=True)
+
+    # Tagging
+    keywords = Column(JSONType, nullable=True)
+    target_role = Column(String(255), nullable=True)
+
+    # Status
+    is_active = Column(Boolean, nullable=False, default=True)
+
+    # Timestamps
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ApplicationModel(Base):
+    """Database model for job application records."""
+
+    __tablename__ = "applications"
+
+    # Primary key
+    application_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+
+    # Links
+    job_id = Column(String(36), nullable=False, index=True)
+    resume_id = Column(String(36), nullable=False, index=True)
+
+    # Status tracking
+    status = Column(String(20), nullable=False, default="applied")
+
+    # Timing
+    applied_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    # Notes
+    notes = Column(Text, nullable=True)
+    cover_letter_path = Column(String(500), nullable=True)
+
+    # Timestamps
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index("ix_applications_job_resume", "job_id", "resume_id"),
+    )
+
+
+class SignupPendingModel(Base):
+    """Database model for portals/companies that require manual account signup."""
+
+    __tablename__ = "signup_pending"
+
+    # Primary key
+    signup_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+
+    # What needs signup
+    company_name = Column(String(255), nullable=False, index=True)
+    portal_name = Column(String(100), nullable=False)
+    portal_url = Column(String(2048), nullable=False)
+
+    # Optional link back to the job that triggered this
+    job_id = Column(String(36), nullable=True, index=True)
+
+    # Status tracking
+    status = Column(String(20), nullable=False, default="pending")
+    notes = Column(Text, nullable=True)
+
+    # Timestamps
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

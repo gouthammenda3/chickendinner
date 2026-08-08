@@ -122,20 +122,54 @@ class JobRepository:
             return self._to_domain(db_job)
         return None
 
-    def list_all(self, limit: int = 100, offset: int = 0) -> list[Job]:
-        """List all jobs with pagination."""
+    def list_all(self, limit: int = 100, offset: int = 0, source: str | None = None) -> list[Job]:
+        """List all jobs with pagination, optionally filtered by source site."""
+        query = self.session.query(JobModel)
+        if source:
+            query = query.filter(
+                self.session.query(JobSourceOccurrenceModel.id)
+                .filter(
+                    JobSourceOccurrenceModel.job_id == JobModel.job_id,
+                    JobSourceOccurrenceModel.source == source,
+                )
+                .exists()
+            )
         db_jobs = (
-            self.session.query(JobModel)
-            .order_by(JobModel.discovered_at.desc())
+            query.order_by(JobModel.discovered_at.desc())
             .offset(offset)
             .limit(limit)
             .all()
         )
         return [self._to_domain(j) for j in db_jobs]
 
-    def count(self) -> int:
-        """Count total jobs in database."""
-        return self.session.query(JobModel).count()
+    def list_sources(self) -> list[tuple[str, int]]:
+        """List distinct source sites with a count of jobs from each."""
+        from sqlalchemy import func
+
+        rows = (
+            self.session.query(
+                JobSourceOccurrenceModel.source,
+                func.count(func.distinct(JobSourceOccurrenceModel.job_id)),
+            )
+            .group_by(JobSourceOccurrenceModel.source)
+            .order_by(func.count(func.distinct(JobSourceOccurrenceModel.job_id)).desc())
+            .all()
+        )
+        return [(source, count) for source, count in rows]
+
+    def count(self, source: str | None = None) -> int:
+        """Count total jobs in database, optionally filtered by source site."""
+        query = self.session.query(JobModel)
+        if source:
+            query = query.filter(
+                self.session.query(JobSourceOccurrenceModel.id)
+                .filter(
+                    JobSourceOccurrenceModel.job_id == JobModel.job_id,
+                    JobSourceOccurrenceModel.source == source,
+                )
+                .exists()
+            )
+        return query.count()
 
     def exists_by_fingerprint(self, fingerprint: str) -> bool:
         """Check if a job with this fingerprint already exists."""
