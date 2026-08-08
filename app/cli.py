@@ -237,7 +237,13 @@ def list_resumes():
 @cli.command("log-application")
 @click.option("--job-id", required=True, help="ID of the job applied to.")
 @click.option("--resume-label", required=True, help="Version label of the resume used.")
-@click.option("--status", "status_str", default="applied", help="Application status.")
+@click.option(
+    "--status",
+    "status_str",
+    default="applied",
+    type=click.Choice([status.value for status in ApplicationStatus]),
+    help="Application status.",
+)
 @click.option("--notes", default=None, help="Optional notes about this application.")
 def log_application(job_id: str, resume_label: str, status_str: str, notes: str | None):
     """Record that you applied to a job with a specific resume version."""
