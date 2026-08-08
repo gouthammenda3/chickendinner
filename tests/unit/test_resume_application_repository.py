@@ -80,10 +80,15 @@ class TestResumeRepository:
         for i in range(3):
             resume = _make_resume(label=f"v{i}", content=f"resume bytes {i}".encode())
             repo.save(resume)
+        repo.save(_make_resume(label="archived", content=b"archived", is_active=False))
         test_session.commit()
 
         all_resumes = repo.list_all()
-        assert len(all_resumes) == 3
+        assert len(all_resumes) == 4
+
+        active_resumes = repo.list_all(active_only=True)
+        assert len(active_resumes) == 3
+        assert all(resume.is_active for resume in active_resumes)
 
     def test_exists_by_content_hash(self, test_session):
         repo = ResumeRepository(test_session)
