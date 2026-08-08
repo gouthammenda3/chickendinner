@@ -49,3 +49,6 @@ htmlcov/
 langfuse.db
 *.log
 
+# Resume files (personal documents, stored locally only)
+/resumes/
+

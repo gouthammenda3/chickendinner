@@ -1,6 +1,7 @@
 """Application settings using Pydantic Settings."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -18,6 +19,9 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = "sqlite:///./job_assistant.db"
+
+    # Resume storage - defaults to the user's Documents/resumes folder
+    resume_storage_dir: str = str(Path.home() / "Documents" / "resumes")
 
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
