@@ -147,9 +147,12 @@ class JobRepository:
         from sqlalchemy import func
 
         rows = (
-            self.session.query(JobModel.source, func.count(JobModel.job_id))
-            .group_by(JobModel.source)
-            .order_by(func.count(JobModel.job_id).desc())
+            self.session.query(
+                JobSourceOccurrenceModel.source,
+                func.count(func.distinct(JobSourceOccurrenceModel.job_id)),
+            )
+            .group_by(JobSourceOccurrenceModel.source)
+            .order_by(func.count(func.distinct(JobSourceOccurrenceModel.job_id)).desc())
             .all()
         )
         return [(source, count) for source, count in rows]
