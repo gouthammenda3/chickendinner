@@ -385,7 +385,11 @@ def mark_signup(signup_id: str, status_str: str):
     """Update the status of a signup-pending entry."""
     with get_db() as session:
         repo = SignupPendingRepository(session)
-        updated = repo.update_status(UUID(signup_id), SignupStatus(status_str))
+        try:
+            parsed_signup_id = UUID(signup_id)
+        except ValueError as exc:
+            raise click.BadParameter("must be a valid UUID", param_hint="signup_id") from exc
+        updated = repo.update_status(parsed_signup_id, SignupStatus(status_str))
 
         if not updated:
             click.echo(f"No signup entry found with ID: {signup_id}", err=True)
